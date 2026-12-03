@@ -54,6 +54,7 @@ Description
 #include "turbulentTransportModel.H"
 #include "pimpleControl.H"
 #include "fvOptions.H"
+#include "wallFvPatch.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -77,6 +78,8 @@ int main(int argc, char *argv[])
     #include "createTimeControls.H"
     #include "CourantNo.H"
     #include "setInitialDeltaT.H"
+    #include "UniformField.H"
+    
 
     turbulence->validate();
 
@@ -99,8 +102,7 @@ int main(int argc, char *argv[])
         {
             #include "alphaControls.H"
 
-            #include "VvjEqn.H"
-            #include "NnucEqn.H"
+            // #include "VsEqn.H"
 
             surfaceScalarField rhoPhi
             (
@@ -119,7 +121,8 @@ int main(int argc, char *argv[])
             #include "alphaEqnSubCycle.H"
             interface.correct();
 
-            //#include "VvjEqn.H"
+            #include "VsEqn.H"
+            #include "NlEqn.H"
 
             #include "UEqn.H"
 

@@ -1,6 +1,6 @@
-Vv = U + (rho1)/(rho)*alpha1*Vs;
-surfaceScalarField phiVv = fvc::interpolate(Vv) & mesh.Sf();
-surfaceScalarField phiVvj = fvc::interpolate(alpha1*Vs) & mesh.Sf();
+surfaceScalarField alpha1f(fvc::interpolate(alpha1));
+surfaceScalarField phiVvj("phiVvj", alpha1f*phiVs);
+surfaceScalarField phiVv("phiVv", phi + fvc::interpolate(rho1*alpha1/rho)*phiVs);
 dimensionedScalar aSmall("aSmall", dimless, VSMALL);
 
 fvScalarMatrix lnucEqn
@@ -25,7 +25,7 @@ Info<< "lnuc magnitude min: "
 
 dimensionedScalar Nnuc_dim("Nnuc_dim", dimless/dimVolume, 1.0);
 // Nnucの更新時にも次元を掛ける
-Nnuc = exp(lnuc) * Nnuc_dim;
+Nl = exp(lnuc) * Nnuc_dim;
 Info<< "Nnuc magnitude min: " 
-    << min(mag(Nnuc)).value() << " , max: "
-    << max(mag(Nnuc)).value() << nl << endl;
+    << min(mag(Nl)).value() << " , max: "
+    << max(mag(Nl)).value() << nl << endl;

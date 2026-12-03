@@ -932,6 +932,8 @@ $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/fvOptionList.H \
 $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/fvOption.H \
 $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/fvOptionI.H \
 $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/fvOptionListTemplates.C \
+$(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/wallFvPatch.H \
+$(WM_PROJECT_DIR)/src/OpenFOAM/lnInclude/wallPolyPatch.H \
 $(WM_PROJECT_DIR)/src/OpenFOAM/lnInclude/postProcess.H \
 $(WM_PROJECT_DIR)/src/OpenFOAM/lnInclude/addRegionOption.H \
 $(WM_PROJECT_DIR)/src/OpenFOAM/lnInclude/addFunctionObjectOptions.H \
@@ -960,10 +962,10 @@ $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/setInitialDeltaT.H \
 $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/readTimeControls.H \
 $(WM_PROJECT_DIR)/src/finiteVolume/lnInclude/setDeltaT.H \
 alphaControls.H \
-VvjEqn.H \
-NnucEqn.H \
 alphaEqnSubCycle.H \
 alphaEqn.H \
+VsEqn.H \
+NlEqn.H \
 UEqn.H \
 pEqn.H \
 
