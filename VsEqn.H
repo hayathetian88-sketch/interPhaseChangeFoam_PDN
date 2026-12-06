@@ -11,7 +11,8 @@
 
     tmp<volScalarField> tRb = mixture->rRb(limitedAlpha1);
     // 境界パッチ等で rRb が 0 になり 1/rRb が inf になるのを防ぐ
-    rRb = max(tRb(), dimensionedScalar("rRbMin", dimless/dimLength, 1.0));
+    // 上限半径 RbMax (PDN.RbMax, 既定 1 m = 従来の rRb >= 1 1/m と同じ)
+    rRb = max(tRb(), dimensionedScalar("rRbMin", dimless/dimLength, 1.0/PDNRbMax));
 
     const dimensionedScalar& nu = mixture->nuw();
 
@@ -66,6 +67,23 @@
 
     // 高 Re 側のセルを閉じた式の解で置き換える
     s = hi*sN + (1.0 - hi)*s;
+
+    // optional upper bound of the slip speed (PDN.VsMax); limiting s also limits Ks/Ksf,
+    // so the slip flux in pEqn.H stays consistent
+    if (PDNVsMax > 0)
+    {
+        const label nLim = returnReduce
+        (
+            label(std::count_if
+            (
+                s.primitiveField().cbegin(), s.primitiveField().cend(),
+                [&](const scalar v){ return v > PDNVsMax; }
+            )),
+            sumOp<label>()
+        );
+        s = min(s, dimensionedScalar("VsMax", dimVelocity, PDNVsMax));
+        Info<< "|Vs| limited to " << PDNVsMax << " m/s in " << nLim << " cells" << endl;
+    }
 
     // 【超重要】ここで型宣言をせず、createFields.H のグローバルな Ks と Ksf に代入する！
     Ks = s/(magGradp + dimensionedScalar("g", gradp.dimensions(), SMALL));

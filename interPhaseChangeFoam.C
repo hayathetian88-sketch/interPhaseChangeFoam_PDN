@@ -101,6 +101,7 @@ int main(int argc, char *argv[])
         while (pimple.loop())
         {
             #include "alphaControls.H"
+            #include "PDNControls.H"
 
             // #include "VsEqn.H"
 
