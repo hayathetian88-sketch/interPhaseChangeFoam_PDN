@@ -23,6 +23,17 @@
             mesh,
             dimensionedScalar(rhoPhi.dimensions(), Zero)
         );
+        surfaceScalarField alphaPhivSum
+        (
+            IOobject
+            (
+                "alphaPhivSum",
+                runTime.timeName(),
+                mesh
+            ),
+            mesh,
+            dimensionedScalar(alphaPhiv.dimensions(), Zero)
+        );
 
         for
         (
@@ -32,9 +43,11 @@
         {
             #include "alphaEqn.H"
             rhoPhiSum += (runTime.deltaT()/totalDeltaT)*rhoPhi;
+            alphaPhivSum += (runTime.deltaT()/totalDeltaT)*alphaPhiv;
         }
 
         rhoPhi = rhoPhiSum;
+        alphaPhiv = alphaPhivSum;
     }
     else
     {

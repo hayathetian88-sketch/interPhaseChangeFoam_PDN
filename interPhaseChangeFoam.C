@@ -55,6 +55,7 @@ Description
 #include "pimpleControl.H"
 #include "fvOptions.H"
 #include "wallFvPatch.H"
+#include "mathematicalConstants.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -122,8 +123,10 @@ int main(int argc, char *argv[])
             #include "alphaEqnSubCycle.H"
             interface.correct();
 
-            #include "VsEqn.H"
+            // NlEqn は VsEqn より前: alphaEqn と同じ phi, pslipf, phiVs で核を運び，
+            // 更新した Nl を同じ反復の VsEqn で使う
             #include "NlEqn.H"
+            #include "VsEqn.H"
 
             #include "UEqn.H"
 

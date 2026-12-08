@@ -14,6 +14,25 @@
     // 上限半径 RbMax (PDN.RbMax, 既定 1 m = 従来の rRb >= 1 1/m と同じ)
     rRb = max(tRb(), dimensionedScalar("rRbMin", dimless/dimLength, 1.0/PDNRbMax));
 
+    // optional (PDN.slipNucRadius): スリップ用の気泡半径を alphaNuc を使わずに
+    //   Rb = (3 alpha_v/(4 pi Nl alpha_l))^(1/3) とし，下限を核半径 dNuc/2 にする。
+    // 液中（alpha_v -> 0）では Rb = dNuc/2 に固定され，Nl が減っても膨らまない。
+    // SS の相変化側の rRb は変更しない。
+    if (PDNslipNucRadius)
+    {
+        const dimensionedScalar rRbNuc("rRbNuc", dimless/dimLength, 2.0/dNuc.value());
+        volScalarField alphaV
+        (
+            max(1.0 - limitedAlpha1, dimensionedScalar("aVmin", dimless, SMALL))
+        );
+        rRb = min
+        (
+            rRbNuc,
+            pow((4.0*constant::mathematical::pi/3.0)*Nl*limitedAlpha1/alphaV, 1.0/3.0)
+        );
+        rRb = max(rRb, dimensionedScalar("rRbMin", dimless/dimLength, 1.0/PDNRbMax));
+    }
+
     const dimensionedScalar& nu = mixture->nuw();
 
     // 面直交勾配 snGrad(p_rgh) から再構成した圧力勾配（チェッカーボード振動を含まない）

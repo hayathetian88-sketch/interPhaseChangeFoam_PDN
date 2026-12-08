@@ -1,23 +1,24 @@
-// Optional stabilisation controls for the PDN model, read every time step from
+// Optional controls for the PDN model, read every outer iteration from
 //
 //     system/fvSolution
 //     PDN
 //     {
-//         alphaMinNl  1e-2;    // floor of alpha1 in the lnuc source  -div(alpha1*Vs)/alpha1
-//         NlMin       1e10;    // lower bound of Nl [1/m3]  (lnuc >= ln(NlMin))
-//         NlMax       1e16;    // upper bound of Nl [1/m3]  (lnuc <= ln(NlMax))
-//         RbMax       1e-3;    // upper bound of the bubble radius in VsEqn [m]
-//         VsMax       1;       // upper bound of |Vs| [m/s]
+//         NlMin          1e10;   // lower bound of Nl [1/m3] (nHat >= alpha1*NlMin/n0)
+//         NlMax          1e16;   // upper bound of Nl [1/m3] (nHat <= alpha1*NlMax/n0)
+//         RbMax          1e-3;   // upper bound of the bubble radius in VsEqn [m]
+//         VsMax          1;      // upper bound of |Vs| [m/s]
+//         slipNucRadius  true;   // VsEqn: Rb from alpha_v/n without alphaNuc,
+//                                //        floored at the nucleus radius dNuc/2
 //     }
 //
-// Every entry is optional.  Without the dictionary (or without an entry) the
-// solver behaves exactly as before: alphaMinNl = VSMALL, no bound on Nl,
-// RbMax = 1 m (the former rRb >= 1 1/m clip) and no bound on |Vs|.
+// Every entry is optional.  Without the dictionary (or without an entry):
+// no bound on Nl, RbMax = 1 m (the former rRb >= 1 1/m clip), no bound on |Vs|
+// and the slip uses the Schnerr-Sauer bubble radius (slipNucRadius false).
 
 const dictionary& PDNDict = mesh.solutionDict().subOrEmptyDict("PDN");
 
-const scalar PDNalphaMinNl(PDNDict.getOrDefault<scalar>("alphaMinNl", VSMALL));
 const scalar PDNNlMin(PDNDict.getOrDefault<scalar>("NlMin", 0));
 const scalar PDNNlMax(PDNDict.getOrDefault<scalar>("NlMax", 0));
 const scalar PDNRbMax(PDNDict.getOrDefault<scalar>("RbMax", 1.0));
 const scalar PDNVsMax(PDNDict.getOrDefault<scalar>("VsMax", 0));
+const bool   PDNslipNucRadius(PDNDict.getOrDefault<bool>("slipNucRadius", false));

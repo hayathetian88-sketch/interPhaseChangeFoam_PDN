@@ -389,11 +389,28 @@ surfaceScalarField phiVs
     fvc::flux(Vs)
 );
 
-volScalarField lnuc
+// --- 気泡核数（PDN） -------------------------------------------------------
+// 基準核数 n0 と核径 dNuc は SchnerrSauerCoeffs の n, dNuc から読む
+const dictionary& ssCoeffsDict =
+    mixture->optionalSubDict(mixture->type() + "Coeffs");
+const dimensionedScalar n0("n", dimless/dimVolume, ssCoeffsDict);
+const dimensionedScalar dNuc("dNuc", dimLength, ssCoeffsDict);
+
+// 核の体積分率（SS の alphaNuc と同じ定義，定数）
+const dimensionedScalar VnucN0("VnucN0", n0*constant::mathematical::pi*pow3(dNuc)/6);
+const dimensionedScalar aNuc("aNuc", VnucN0/(1.0 + VnucN0));
+
+Info<< "PDN: n0 = " << n0.value() << " [1/m3], dNuc = " << dNuc.value()
+    << " [m], aNuc = " << aNuc.value() << nl << endl;
+
+// 無次元の気泡核数密度  nHat = n/n0 = alpha_l*Nl/n0
+//   内部値: 初期の alpha_l（全域純液なら 1）
+//   流入: fixedValue 1，流出: inletOutlet (inletValue 1)，壁: zeroGradient
+volScalarField nHat
 (
     IOobject
     (
-        "lnuc",
+        "nHat",
         runTime.timeName(),
         mesh,
         IOobject::MUST_READ,
@@ -401,7 +418,9 @@ volScalarField lnuc
     ),
     mesh
 );
+nHat.oldTime();
 
+// 液相体積あたりの気泡核数（出力用・SS の rRb 用）
 volScalarField Nl
 (
     IOobject
@@ -412,9 +431,23 @@ volScalarField Nl
         IOobject::NO_READ,
         IOobject::AUTO_WRITE
     ),
-    exp(lnuc)* dimensionedScalar("Nl_dim", dimless/dimVolume, 1.0)
+    n0*nHat/max(alpha1, dimensionedScalar("aMinNl", dimless, 1e-6))
 );
 
+// alphaEqn が実際に使った蒸気体積フラックス（MULES 後，サブサイクル合計）
+surfaceScalarField alphaPhiv
+(
+    IOobject
+    (
+        "alphaPhiv",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar(dimVolume/dimTime, Zero)
+);
 
 
 forAll(phiVs.boundaryField(), patchi)

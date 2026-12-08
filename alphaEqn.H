@@ -169,6 +169,10 @@
     rhoPhi = talphaPhi()*(rho1 - rho2) + phij*rho2;
     alphaPhi10 = talphaPhi();
 
+    // 蒸気体積フラックス = 体積フラックス − 液フラックス
+    // （スリップ・界面圧縮・MULES の制限をすべて含む。NlEqn の整合輸送で使う）
+    alphaPhiv = phij - talphaPhi();
+
     Info<< "Liquid phase volume fraction = "
         << alpha1.weightedAverage(mesh.V()).value()
         << "  Min(" << alpha1.name() << ") = " << min(alpha1).value()
