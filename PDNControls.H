@@ -9,6 +9,9 @@
 //         VsMax          1;      // upper bound of |Vs| [m/s]
 //         slipNucRadius  true;   // VsEqn: Rb from alpha_v/n without alphaNuc,
 //                                //        floored at the nucleus radius dNuc/2
+//         NlConstantOnPhaseChange false; // true: d(nHat)/dt+div = nHat*mdot/(rho_l alpha_l)
+//                                // (Nl constant when Vs = 0, as in the original SS);
+//                                // false: nuclei number exactly conserved
 //     }
 //
 // Every entry is optional.  Without the dictionary (or without an entry):
@@ -22,3 +25,7 @@ const scalar PDNNlMax(PDNDict.getOrDefault<scalar>("NlMax", 0));
 const scalar PDNRbMax(PDNDict.getOrDefault<scalar>("RbMax", 1.0));
 const scalar PDNVsMax(PDNDict.getOrDefault<scalar>("VsMax", 0));
 const bool   PDNslipNucRadius(PDNDict.getOrDefault<bool>("slipNucRadius", false));
+const bool   PDNNlConstantOnPhaseChange
+(
+    PDNDict.getOrDefault<bool>("NlConstantOnPhaseChange", false)
+);

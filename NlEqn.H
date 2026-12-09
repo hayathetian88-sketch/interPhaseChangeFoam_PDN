@@ -2,9 +2,9 @@
 //
 //   nHat = n/n0 = alpha_l*Nl/n0   （混合体積あたりの気泡核数を基準核数 n0 で無次元化）
 //
-//   d(nHat)/dt + div(nHat u_v) = nHat*mdot/(rho_l*alpha_l)
-//
-// 右辺は「v_s = 0 なら Nl は一定（元の SS と一致）」とするための O(rho_v/rho_l) の微小項。
+//   d(nHat)/dt + div(nHat u_v) = 0                         （既定: 核数を厳密に保存）
+//   d(nHat)/dt + div(nHat u_v) = nHat*mdot/(rho_l*alpha_l)  （PDN.NlConstantOnPhaseChange true:
+//                                                            v_s = 0 で Nl 一定 = 元の SS と一致）
 //
 // 整合輸送: nHat のフラックスを，alphaEqn が実際に使った気泡（蒸気+核）体積の
 // 数値フラックス Fa から作る
@@ -13,16 +13,36 @@
 //
 // こうすると，beta（= 気泡1個あたりの体積の逆数）が一様なら輸送後も一様のままになり，
 // MULES の制限・界面圧縮を含めて，輸送だけでは気泡半径が変わらない。
-// beta は旧時刻値を使う（α の陽的更新と時間レベルをそろえるため）。
+// beta は「旧時刻の核数 ÷ 相変化で成長した後の気泡体積」で作る。
 // 陽解法なので，核の分は気相速度に対する Co <= 1 が必要。
 {
     // ---------- 旧時刻の量 ----------
     const volScalarField& nHat0   = nHat.oldTime();
     const volScalarField& alpha10 = alpha1.oldTime();
 
-    // 気泡+核の体積分率 a_b と，気泡体積あたりの個数 beta = nHat/a_b
+    // 気泡+核の体積分率 a_b（旧時刻）
     volScalarField ab0("ab0", (1.0 - alpha10) + aNuc);
-    volScalarField beta0("beta0", nHat0/ab0);
+
+    // このステップの相変化による気泡体積の増減 S_v（alphaEqn の生成項と同じもの）
+    //   alpha1 式: d(alpha1)/dt + div(F_l) = alpha1*(vDotvmc + divUj) + vDotc
+    //   蒸気    : d(alpha_v)/dt + div(phij - F_l) = (1 - alpha1)*divUj - (vDotvmc*alpha1 + vDotc)
+    volScalarField divUjN("divUjN", fvc::div(phi + pslipf));
+    volScalarField Sv
+    (
+        "Sv",
+        (1.0 - alpha1)*divUjN - (vDotvmcAlphal*alpha1 + vDotcAlphal)
+    );
+
+    // 成長後の気泡体積 a* = a_old + dt*S_v で beta を作る（成長・相変化 → 輸送 の順に分割）
+    //   beta* が一様なら輸送後 nHat_new = beta* * a_new となり，相変化込みで厳密に整合する。
+    //   旧時刻の a で beta を作ると，蒸発中のセルで「生まれたばかりの蒸気」に
+    //   蒸発前の大きな beta を掛けて核を過剰に持ち出してしまう。
+    volScalarField abStar
+    (
+        "abStar",
+        max(ab0 + runTime.deltaT()*Sv, aNuc)
+    );
+    volScalarField beta0("beta0", nHat0/abStar);
 
     // ---------- a_b を運んだ数値フラックス Fa ----------
     //  蒸気分: alphaEqn で MULES が実際に使ったフラックス alphaPhiv
@@ -136,22 +156,34 @@
         Info<< "nHat outflow limited in " << nLim << " cells" << endl;
     }
 
-    // ---------- SS 拡張のための微小ソース  nHat*mdot/(rho_l*alpha_l) ----------
-    Pair<tmp<volScalarField>> mDot = mixture->mDotAlphal();
-    volScalarField mDotNet
-    (
-        "mDotNet",
-        mDot[0]()*(1.0 - alpha1) + mDot[1]()*alpha1     // 凝縮が正 [kg/m3/s]
-    );
-    volScalarField Sn
-    (
-        "Sn",
-        nHat0*mDotNet
-       /(rho1*max(alpha1, dimensionedScalar("aMinSn", dimless, 1e-3)))
-    );
+    // ---------- 更新 ----------
+    if (PDNNlConstantOnPhaseChange)
+    {
+        // SS 拡張（v_s=0 で Nl 一定）: d(nHat)/dt + div(Fn) = s*nHat,  s = mdot/(rho_l*alpha_l)
+        // alpha_l が小さいセルでは s が非常に大きいので，減少側（蒸発, s<0）は陰的に扱って
+        // nHat が負にならないようにする。増加側（凝縮, s>0）は陽的。
+        Pair<tmp<volScalarField>> mDot = mixture->mDotAlphal();
+        volScalarField sN
+        (
+            "sN",
+            (mDot[0]()*(1.0 - alpha1) + mDot[1]()*alpha1)       // 凝縮が正 [kg/m3/s]
+           /(rho1*max(alpha1, dimensionedScalar("aMinSn", dimless, 1e-3)))
+        );
+        const dimensionedScalar zeroS("zeroS", sN.dimensions(), Zero);
 
-    // ---------- 陽的更新 ----------
-    nHat = nHat0 - runTime.deltaT()*fvc::div(Fn) + runTime.deltaT()*Sn;
+        nHat =
+        (
+            nHat0
+          - runTime.deltaT()*fvc::div(Fn)
+          + runTime.deltaT()*max(sN, zeroS)*nHat0
+        )
+       /(1.0 + runTime.deltaT()*max(-sN, zeroS));
+    }
+    else
+    {
+        // 既定: 核数を厳密に保存（生成・消滅なし）
+        nHat = nHat0 - runTime.deltaT()*fvc::div(Fn);
+    }
 
     // ---------- 安全策と診断 ----------
     label nNeg = 0;
