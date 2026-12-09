@@ -56,6 +56,7 @@ Description
 #include "fvOptions.H"
 #include "wallFvPatch.H"
 #include "mathematicalConstants.H"
+#include "zeroGradientFvPatchFields.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

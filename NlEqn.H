@@ -42,6 +42,100 @@
         Fa*upwind<scalar>(mesh, Fa).interpolate(beta0)
     );
 
+    // ---------- 正値性リミッタ（各セルから出ていく核 <= そのセルの中身） ----------
+    // alphaEqn の蒸気フラックスは高次補間（limitedLinear 等）と MULES で作られるので，
+    // 面の蒸気量が風上セルの蒸気量より大きいことがある（界面付近）。そのまま風上の beta を
+    // 掛けると，風上セルが持っている以上の核を持ち出して nHat < 0 になる。
+    // 各セルの流出フラックスを，中身を超えないように一律に縮める（保存性は保たれる）。
+    {
+        const scalar dt = runTime.deltaTValue();
+        const labelUList& own = mesh.owner();
+        const labelUList& nei = mesh.neighbour();
+        const scalarField& V = mesh.V();
+
+        scalarField outflow(mesh.nCells(), Zero);
+
+        const scalarField& FnI = Fn.primitiveField();
+        forAll(FnI, facei)
+        {
+            if (FnI[facei] > 0)
+            {
+                outflow[own[facei]] += FnI[facei];
+            }
+            else
+            {
+                outflow[nei[facei]] -= FnI[facei];
+            }
+        }
+        forAll(Fn.boundaryField(), patchi)
+        {
+            const fvsPatchScalarField& Fnp = Fn.boundaryField()[patchi];
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+            forAll(Fnp, i)
+            {
+                if (Fnp[i] > 0)
+                {
+                    outflow[fc[i]] += Fnp[i];
+                }
+            }
+        }
+
+        volScalarField lambdaN
+        (
+            IOobject("lambdaN", runTime.timeName(), mesh),
+            mesh,
+            dimensionedScalar("one", dimless, 1.0),
+            zeroGradientFvPatchScalarField::typeName
+        );
+
+        label nLim = 0;
+        forAll(lambdaN, celli)
+        {
+            const scalar avail = Foam::max(nHat0[celli], 0.0)*V[celli]/dt;
+            if (outflow[celli] > avail)
+            {
+                lambdaN[celli] = avail/(outflow[celli] + VSMALL);
+                ++nLim;
+            }
+        }
+        lambdaN.correctBoundaryConditions();
+        reduce(nLim, sumOp<label>());
+
+        scalarField& FnRef = Fn.primitiveFieldRef();
+        forAll(FnRef, facei)
+        {
+            FnRef[facei] *=
+                (FnRef[facei] > 0 ? lambdaN[own[facei]] : lambdaN[nei[facei]]);
+        }
+        forAll(Fn.boundaryField(), patchi)
+        {
+            fvsPatchScalarField& Fnp = Fn.boundaryFieldRef()[patchi];
+            const fvPatchScalarField& lp = lambdaN.boundaryField()[patchi];
+            const labelUList& fc = mesh.boundary()[patchi].faceCells();
+
+            if (lp.coupled())
+            {
+                const scalarField lN(lp.patchNeighbourField());
+                forAll(Fnp, i)
+                {
+                    Fnp[i] *= (Fnp[i] > 0 ? lambdaN[fc[i]] : lN[i]);
+                }
+            }
+            else
+            {
+                forAll(Fnp, i)
+                {
+                    if (Fnp[i] > 0)
+                    {
+                        Fnp[i] *= lambdaN[fc[i]];
+                    }
+                }
+            }
+        }
+
+        Info<< "nHat outflow limited in " << nLim << " cells" << endl;
+    }
+
     // ---------- SS 拡張のための微小ソース  nHat*mdot/(rho_l*alpha_l) ----------
     Pair<tmp<volScalarField>> mDot = mixture->mDotAlphal();
     volScalarField mDotNet
