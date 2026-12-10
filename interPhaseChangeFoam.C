@@ -121,7 +121,10 @@ int main(int argc, char *argv[])
             #include "alphaEqnSubCycle.H"
             interface.correct();
 
-            #include "VsEqn.H"
+            if (pimple.firstIter())
+            {
+                #include "VsEqn.H"
+            }
             #include "NlEqn.H"
 
             #include "UEqn.H"

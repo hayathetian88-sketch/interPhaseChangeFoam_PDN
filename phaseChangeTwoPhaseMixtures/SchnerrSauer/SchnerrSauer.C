@@ -80,16 +80,17 @@ Foam::phaseChangeTwoPhaseMixtures::SchnerrSauer::rRb
     return pow
     (
         ((4*constant::mathematical::pi*Nl)/3)
-       *limitedAlpha1/(1.0 + alphaNuc() - limitedAlpha1),
+       *limitedAlpha1/(1.0 - limitedAlpha1 + alphaNuc() ),
         1.0/3.0
     );
 }
 
 
-Foam::dimensionedScalar
+Foam::tmp<Foam::volScalarField>
 Foam::phaseChangeTwoPhaseMixtures::SchnerrSauer::alphaNuc() const
 {
-    dimensionedScalar Vnuc = n_*constant::mathematical::pi*pow3(dNuc_)/6;
+    const volScalarField& Nl = alpha1_.db().lookupObject<volScalarField>("Nl");
+    const volScalarField Vnuc(Nl*constant::mathematical::pi*pow3(dNuc_)/6);
     return Vnuc/(1.0 + Vnuc);
 }
 
