@@ -6,12 +6,12 @@
     const scalar CDhigh        = 0.44;   // Re_b > ReSwitch での C_D
     // -----------------------------------------------------------------
 
-    // ゼロ割り防止用の下限クリップ（内部・境界ともに確実に 1e-8 以上にする）
-    limitedAlpha1 = min(max(alpha1, scalar(1e-8)), scalar(1));
+    limitedAlpha1 = min(max(alpha1, scalar(1e-5)), scalar(1));
 
     tmp<volScalarField> tRb = mixture->rRb(limitedAlpha1);
     // 境界パッチ等で rRb が 0 になり 1/rRb が inf になるのを防ぐ
-    rRb = max(tRb(), dimensionedScalar("rRbMin", dimless/dimLength, 1.0));
+    const dimensionedScalar Rmax("Rmax", dimLength, 1e-3);
+    rRb = max(tRb(), dimensionedScalar("rRbMin", dimless/dimLength, 1.0/Rmax.value()));
 
     const dimensionedScalar& nu = mixture->nuw();
 

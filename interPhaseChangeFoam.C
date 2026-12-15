@@ -121,6 +121,8 @@ int main(int argc, char *argv[])
             #include "alphaEqnSubCycle.H"
             interface.correct();
 
+            limitedAlpha1 = min(max(alpha1, scalar(1e-5)), scalar(1));
+
             if (pimple.firstIter())
             {
                 #include "VsEqn.H"

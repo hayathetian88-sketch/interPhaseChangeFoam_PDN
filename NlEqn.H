@@ -1,7 +1,7 @@
 surfaceScalarField alpha1f(fvc::interpolate(alpha1));
 surfaceScalarField phiVvj("phiVvj", alpha1f*phiVs);
 surfaceScalarField phiVv("phiVv", phi + fvc::interpolate(rho1*alpha1/rho)*phiVs);
-dimensionedScalar aSmall("aSmall", dimless, VSMALL);
+dimensionedScalar aSmall("aSmall", dimless, 1e-2);
 
 fvScalarMatrix lnucEqn
 (
@@ -19,6 +19,13 @@ fvScalarMatrix lnucEqn
 
 lnucEqn.relax();
 lnucEqn.solve();
+const scalar NlMin = 1e6;
+const scalar NlMax = 1e13;
+lnuc = min
+(
+  max(lnuc, dimensionedScalar("lnucMin", lnuc.dimensions(), Foam::log(NlMin))),
+  dimensionedScalar("lnucMax", lnuc.dimensions(), Foam::log(NlMax))
+);
 Info<< "lnuc magnitude min: " 
     << min(mag(lnuc)).value() << " , max: "
     << max(mag(lnuc)).value() << nl << endl;
